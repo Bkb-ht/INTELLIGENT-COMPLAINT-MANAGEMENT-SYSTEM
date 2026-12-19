@@ -73,3 +73,27 @@ Render provides the `PORT` variable used by the container. No custom start
 command is required. Free services can sleep when idle and have an ephemeral
 filesystem, so this configuration is for demos only: the SQLite database and
 uploaded files can be lost when the service restarts or redeploys.
+
+## Free Demo Deployment (Vercel)
+
+Vercel runs Django as a serverless Python function. Create a Supabase PostgreSQL
+project first, then import this GitHub repository into Vercel and select the
+Django/Python framework preset. Add these environment variables before the
+first deployment:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Supabase PostgreSQL connection URI with SSL enabled |
+| `DJANGO_SECRET_KEY` | A newly generated, strong secret |
+| `DJANGO_DEBUG` | `False` |
+| `DJANGO_ALLOWED_HOSTS` | `<project>.vercel.app` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://<project>.vercel.app` |
+| `ICMS_BOOTSTRAP_ADMIN_EMAIL` | Email for the initial administrator |
+| `ICMS_BOOTSTRAP_ADMIN_PASSWORD` | A unique password for the initial administrator |
+
+Set the project hostname to the Vercel URL assigned to the project. The Vercel
+build command collects static files, applies database migrations, initializes
+system data, and trains the AI models for the function bundle. The free demo
+does not provide durable local file uploads or a continuously running Celery
+worker/beat; SLA checks are not scheduled, and the console email backend does
+not send real email. Do not use it for real complaint data.
