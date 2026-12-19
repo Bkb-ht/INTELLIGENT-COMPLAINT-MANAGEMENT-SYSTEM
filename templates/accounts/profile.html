@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_subtitle %}Manage account information and department membership{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="icms-card p-4">
+      <h6 class="fw-semibold mb-3">Account Details</h6>
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors|join:", " }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        {% if staff_profile %}
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="isAvailable" name="is_available" {% if staff_profile.is_available %}checked{% endif %}>
+            <label class="form-check-label small" for="isAvailable">Available for new complaint assignments</label>
+          </div>
+        {% endif %}
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="icms-card p-4">
+      <h6 class="fw-semibold mb-3">Role &amp; Access Summary</h6>
+      <dl class="row small mb-0">
+        <dt class="col-sm-4 text-muted">Email</dt>
+        <dd class="col-sm-8">{{ user.email }}</dd>
+        <dt class="col-sm-4 text-muted">Role</dt>
+        <dd class="col-sm-8"><span class="badge text-bg-primary">{{ user.get_role_display }}</span></dd>
+        {% if staff_profile %}
+          <dt class="col-sm-4 text-muted">Department</dt>
+          <dd class="col-sm-8">{{ staff_profile.department.name|default:"Unassigned" }}</dd>
+          <dt class="col-sm-4 text-muted">Job Title</dt>
+          <dd class="col-sm-8">{{ staff_profile.job_title }}</dd>
+          <dt class="col-sm-4 text-muted">Active Load</dt>
+          <dd class="col-sm-8">{{ staff_profile.active_case_count }} / {{ staff_profile.max_active_cases }} cases</dd>
+        {% endif %}
+      </dl>
+    </div>
+  </div>
+</div>
+{% endblock %}

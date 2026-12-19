@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block page_title %}AI Triage &amp; Model Evaluation{% endblock %}
+{% block page_subtitle %}Baseline ML performance metrics, confidence monitoring, and human-in-the-loop queue{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Category Macro F1</div>
+      <div class="icms-kpi-value text-primary">{{ cat_metrics.macro_f1|floatformat:2 }}</div>
+      <small class="text-muted">Accuracy: {{ cat_metrics.accuracy|floatformat:2 }}</small>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Priority Accuracy</div>
+      <div class="icms-kpi-value text-info">{{ prio_metrics.accuracy|floatformat:2 }}</div>
+      <small class="text-muted">{{ prio_metrics.model_type|truncatechars:28 }}</small>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Staff Acceptance Rate</div>
+      <div class="icms-kpi-value text-success">{{ acceptance_rate }}%</div>
+      <small class="text-muted">{{ accepted_count }} / {{ total_predictions }} accepted</small>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Pending Human Review</div>
+      <div class="icms-kpi-value text-warning">{{ review_queue_count }}</div>
+      {% if user.is_admin_role %}
+      <form method="post" action="{% url 'ai_engine:retrain' %}" class="mt-1">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size:0.75rem;">Retrain Models</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="icms-card overflow-hidden">
+      <div class="p-3 border-bottom"><h6 class="fw-semibold mb-0">Category Classifier Per-Class Metrics</h6></div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light small">
+            <tr>
+              <th>Category</th>
+              <th class="text-end">Precision</th>
+              <th class="text-end">Recall</th>
+              <th class="text-end">F1</th>
+              <th class="text-end">Support</th>
+            </tr>
+          </thead>
+          <tbody class="small">
+            {% for cls, vals in cat_metrics.per_class.items %}
+            <tr>
+              <td class="fw-medium">{{ cls }}</td>
+              <td class="text-end">{{ vals.precision|floatformat:2 }}</td>
+              <td class="text-end">{{ vals.recall|floatformat:2 }}</td>
+              <td class="text-end fw-semibold">{{ vals.f1|floatformat:2 }}</td>
+              <td class="text-end text-muted">{{ vals.support }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="icms-card overflow-hidden">
+      <div class="p-3 border-bottom"><h6 class="fw-semibold mb-0">Priority Predictor Per-Class Metrics</h6></div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light small">
+            <tr>
+              <th>Priority</th>
+              <th class="text-end">Precision</th>
+              <th class="text-end">Recall</th>
+              <th class="text-end">F1</th>
+              <th class="text-end">Support</th>
+            </tr>
+          </thead>
+          <tbody class="small">
+            {% for cls, vals in prio_metrics.per_class.items %}
+            <tr>
+              <td class="fw-medium">{{ cls }}</td>
+              <td class="text-end">{{ vals.precision|floatformat:2 }}</td>
+              <td class="text-end">{{ vals.recall|floatformat:2 }}</td>
+              <td class="text-end fw-semibold">{{ vals.f1|floatformat:2 }}</td>
+              <td class="text-end text-muted">{{ vals.support }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="icms-card overflow-hidden">
+  <div class="p-3 border-bottom"><h6 class="fw-semibold mb-0">Recent AI Predictions</h6></div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead class="table-light small">
+        <tr>
+          <th>Complaint</th>
+          <th>Predicted Category</th>
+          <th>Confidence</th>
+          <th>Priority</th>
+          <th>Sentiment</th>
+          <th>Review Status</th>
+        </tr>
+      </thead>
+      <tbody class="small">
+        {% for p in recent_predictions %}
+        <tr>
+          <td><a href="{% url 'complaints:detail' p.complaint.reference_no %}" class="fw-semibold text-decoration-none">{{ p.complaint.reference_no }}</a></td>
+          <td>{{ p.predicted_category_name }}</td>
+          <td>{{ p.category_confidence_pct }}%</td>
+          <td>{{ p.predicted_priority }}</td>
+          <td>{{ p.sentiment }} ({{ p.sentiment_score }})</td>
+          <td>
+            {% if p.accepted_by_staff %}
+              <span class="badge text-bg-success">Accepted</span>
+            {% elif p.needs_human_review %}
+              <span class="badge text-bg-warning text-dark">Needs Review</span>
+            {% else %}
+              <span class="badge text-bg-light border">Pending</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center py-3 text-muted">No predictions generated yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

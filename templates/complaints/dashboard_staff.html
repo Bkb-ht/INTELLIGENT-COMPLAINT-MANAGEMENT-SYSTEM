@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block page_title %}Staff Operations Dashboard{% endblock %}
+{% block page_subtitle %}Review assigned cases, AI recommendations, and department queue{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">My Active Queue</div>
+      <div class="icms-kpi-value text-primary">{{ my_assigned_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Department Open</div>
+      <div class="icms-kpi-value">{{ open_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Overdue SLA</div>
+      <div class="icms-kpi-value text-danger">{{ overdue_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Resolved Cases</div>
+      <div class="icms-kpi-value text-success">{{ resolved_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="icms-card overflow-hidden">
+      <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-semibold mb-0">My Assigned Complaints</h6>
+        <a href="{% url 'complaints:list' %}" class="small text-decoration-none">Open Directory</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light small">
+            <tr>
+              <th>Reference</th>
+              <th>Title</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Due</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in my_assigned %}
+            <tr>
+              <td><a href="{% url 'complaints:detail' c.reference_no %}" class="fw-semibold text-decoration-none">{{ c.reference_no }}</a></td>
+              <td>{{ c.title|truncatechars:42 }}</td>
+              <td>{% include "complaints/_priority_badge.html" with priority=c.confirmed_priority %}</td>
+              <td>{% include "complaints/_status_badge.html" with status=c.status %}</td>
+              <td class="small {% if c.is_overdue %}text-danger fw-semibold{% else %}text-muted{% endif %}">
+                {{ c.due_at|date:"M d, H:i" }}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No complaints currently assigned to you.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="icms-card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0"><i class="bi bi-cpu text-primary"></i> AI Review Queue</h6>
+        <a href="{% url 'complaints:list' %}?needs_review=1" class="small text-decoration-none">See all</a>
+      </div>
+      {% for c in needs_review %}
+        {% with ai=c.latest_ai_prediction %}
+        <div class="border rounded p-2 mb-2 bg-light-subtle">
+          <div class="d-flex justify-content-between align-items-center">
+            <a href="{% url 'complaints:detail' c.reference_no %}" class="fw-semibold small text-decoration-none">{{ c.reference_no }}</a>
+            <span class="badge text-bg-warning text-dark" style="font-size:0.7rem;">Review Needed</span>
+          </div>
+          <div class="small fw-medium mt-1">{{ c.title|truncatechars:50 }}</div>
+          {% if ai %}
+            <div class="text-muted" style="font-size:0.75rem;">
+              AI: {{ ai.predicted_category_name }} ({{ ai.category_confidence_pct }}%) &middot; {{ ai.review_reason }}
+            </div>
+          {% endif %}
+        </div>
+        {% endwith %}
+      {% empty %}
+        <p class="text-muted small mb-0">No uncertain AI predictions pending review.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

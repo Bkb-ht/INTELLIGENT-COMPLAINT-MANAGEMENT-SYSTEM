@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_subtitle %}In-app updates on assignments, status changes, and SLA alerts{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+  <form method="post" action="{% url 'notifications:mark_all_read' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-sm btn-outline-secondary">Mark All Read</button>
+  </form>
+</div>
+
+<div class="icms-card overflow-hidden">
+  {% for n in notifications %}
+  <div class="p-3 border-bottom d-flex justify-content-between align-items-start gap-3 {% if not n.is_read %}bg-primary-subtle bg-opacity-10{% endif %}">
+    <div>
+      <div class="d-flex align-items-center gap-2">
+        {% if not n.is_read %}<span class="badge text-bg-primary">New</span>{% endif %}
+        <strong class="small">{{ n.title }}</strong>
+        <span class="text-muted small">&middot; {{ n.created_at|date:"M d, Y H:i" }}</span>
+      </div>
+      <div class="small text-muted mt-1">{{ n.message }}</div>
+    </div>
+    <div class="d-flex gap-2">
+      {% if n.complaint %}
+        <a href="{% url 'complaints:detail' n.complaint.reference_no %}" class="btn btn-sm btn-outline-primary">View Case</a>
+      {% endif %}
+      {% if not n.is_read %}
+      <form method="post" action="{% url 'notifications:mark_read' n.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-light border">Mark Read</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="p-4 text-center text-muted small">You have no notifications yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

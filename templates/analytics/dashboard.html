@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block page_title %}Analytics &amp; Reporting{% endblock %}
+{% block page_subtitle %}Complaint trends, SLA performance, satisfaction scores, and data exports{% endblock %}
+{% block content %}
+<div class="icms-card p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Department</label>
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for d in departments %}
+          <option value="{{ d.pk }}" {% if filters.department == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Priority</label>
+      <select name="priority" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for val, label in priority_choices %}
+          <option value="{{ val }}" {% if filters.priority == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">From</label>
+      <input type="date" name="start_date" value="{{ filters.start_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">To</label>
+      <input type="date" name="end_date" value="{{ filters.end_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button type="submit" class="btn btn-sm btn-primary flex-fill">Filter</button>
+      <a href="{% url 'analytics:dashboard' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+  <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top small align-items-center">
+    <span class="text-muted fw-semibold">Export filtered report:</span>
+    <a href="{% url 'analytics:export_csv' %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-filetype-csv"></i> CSV</a>
+    <a href="{% url 'analytics:export_xlsx' %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Excel (.xlsx)</a>
+    <a href="{% url 'analytics:export_pdf' %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-outline-danger"><i class="bi bi-file-earmark-pdf"></i> PDF Summary</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Avg Resolution Time</div>
+      <div class="icms-kpi-value">{{ summary.avg_resolution_hours }}h</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Overdue Rate</div>
+      <div class="icms-kpi-value text-danger">{{ summary.overdue_rate }}%</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Reopening Rate</div>
+      <div class="icms-kpi-value text-warning">{{ summary.reopening_rate }}%</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">User Satisfaction</div>
+      <div class="icms-kpi-value text-success">{{ summary.avg_csat }} / 5</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="icms-card p-3">
+      <h6 class="fw-semibold mb-3">14-Day Complaint Volume</h6>
+      <canvas id="volumeChart" height="140"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="icms-card p-3">
+      <h6 class="fw-semibold mb-3">Department Workload (Open vs Resolved)</h6>
+      <canvas id="deptChart" height="140"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="icms-card p-3">
+      <h6 class="fw-semibold mb-3">Category Distribution</h6>
+      <canvas id="categoryChart" height="150"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="icms-card p-3">
+      <h6 class="fw-semibold mb-3">Priority Breakdown</h6>
+      <canvas id="priorityChart" height="150"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const chartsData = {{ charts_json|safe }};
+
+new Chart(document.getElementById('volumeChart'), {
+  type: 'line',
+  data: {
+    labels: chartsData.volume.labels,
+    datasets: [{
+      label: 'Complaints',
+      data: chartsData.volume.values,
+      borderColor: '#0d9488',
+      backgroundColor: 'rgba(13, 148, 136, 0.12)',
+      fill: true,
+      tension: 0.3
+    }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+});
+
+new Chart(document.getElementById('deptChart'), {
+  type: 'bar',
+  data: {
+    labels: chartsData.department.labels,
+    datasets: [
+      { label: 'Open', data: chartsData.department.open, backgroundColor: '#f59e0b' },
+      { label: 'Resolved / Closed', data: chartsData.department.resolved, backgroundColor: '#0d9488' }
+    ]
+  },
+  options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+});
+
+new Chart(document.getElementById('categoryChart'), {
+  type: 'doughnut',
+  data: {
+    labels: chartsData.category.labels,
+    datasets: [{
+      data: chartsData.category.values,
+      backgroundColor: ['#0284c7', '#0d9488', '#6366f1', '#f59e0b', '#ef4444', '#64748b', '#94a3b8']
+    }]
+  }
+});
+
+new Chart(document.getElementById('priorityChart'), {
+  type: 'bar',
+  data: {
+    labels: chartsData.priority.labels,
+    datasets: [{
+      label: 'Count',
+      data: chartsData.priority.values,
+      backgroundColor: ['#94a3b8', '#3b82f6', '#f97316', '#dc2626']
+    }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+});
+</script>
+{% endblock %}

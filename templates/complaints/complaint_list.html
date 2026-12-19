@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block page_title %}Complaints Directory{% endblock %}
+{% block page_subtitle %}Search, filter, sort, and inspect complaint records{% endblock %}
+{% block content %}
+<div class="icms-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Search</label>
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Ref, title, location, name...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Priority</label>
+      <select name="priority" class="form-select form-select-sm">
+        <option value="">All Priorities</option>
+        {% for val, label in priority_choices %}
+          <option value="{{ val }}" {% if priority_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if user.can_handle_complaints %}
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Department</label>
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d.pk }}" {% if department_filter == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Sort By</label>
+      <select name="sort" class="form-select form-select-sm">
+        <option value="-created_at" {% if sort == "-created_at" %}selected{% endif %}>Newest First</option>
+        <option value="created_at" {% if sort == "created_at" %}selected{% endif %}>Oldest First</option>
+        <option value="due_at" {% if sort == "due_at" %}selected{% endif %}>Earliest SLA Due</option>
+        <option value="status" {% if sort == "status" %}selected{% endif %}>Status</option>
+      </select>
+    </div>
+    <div class="col-md-1 d-grid">
+      <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+    </div>
+    {% if user.can_handle_complaints %}
+    <div class="col-12 d-flex gap-3 pt-1 small">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="overdue" value="1" id="fltOverdue" {% if overdue_only == "1" %}checked{% endif %}>
+        <label class="form-check-label" for="fltOverdue">Overdue SLA only</label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="needs_review" value="1" id="fltReview" {% if needs_review == "1" %}checked{% endif %}>
+        <label class="form-check-label" for="fltReview">AI review flagged</label>
+      </div>
+      <a href="{% url 'complaints:list' %}" class="text-decoration-none ms-auto">Reset filters</a>
+    </div>
+    {% endif %}
+  </form>
+</div>
+
+<div class="icms-card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light small">
+        <tr>
+          <th>Reference</th>
+          <th>Title</th>
+          <th>Department / Category</th>
+          <th>AI Suggestion</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>SLA Due</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in page_obj %}
+        {% with ai=c.latest_ai_prediction %}
+        <tr>
+          <td>
+            <a href="{% url 'complaints:detail' c.reference_no %}" class="fw-semibold text-decoration-none">{{ c.reference_no }}</a>
+            {% if c.is_overdue %}<span class="badge text-bg-danger ms-1" style="font-size:0.65rem;">OVERDUE</span>{% endif %}
+          </td>
+          <td>
+            <div class="fw-medium">{{ c.title|truncatechars:48 }}</div>
+            <small class="text-muted">{{ c.user.full_name }}{% if c.location_or_reference %} &middot; {{ c.location_or_reference }}{% endif %}</small>
+          </td>
+          <td class="small">
+            <div>{{ c.department.name|default:"Pending Routing" }}</div>
+            <span class="text-muted">{{ c.confirmed_category.name|default:"Unconfirmed" }}</span>
+          </td>
+          <td class="small">
+            {% if ai %}
+              <div>{{ ai.predicted_category_name }} ({{ ai.category_confidence_pct }}%)</div>
+              {% if ai.needs_human_review %}
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size:0.68rem;">Needs Review</span>
+              {% elif ai.accepted_by_staff %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.68rem;">Accepted</span>
+              {% endif %}
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>{% include "complaints/_priority_badge.html" with priority=c.confirmed_priority %}</td>
+          <td>{% include "complaints/_status_badge.html" with status=c.status %}</td>
+          <td class="small {% if c.is_overdue %}text-danger fw-semibold{% else %}text-muted{% endif %}">
+            {{ c.due_at|date:"M d, Y H:i" }}
+          </td>
+        </tr>
+        {% endwith %}
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-4 text-muted">No complaints match your filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <div class="p-3 border-top d-flex justify-content-between align-items-center small">
+    <span class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} total)</span>
+    <ul class="pagination pagination-sm mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&status={{ status_filter }}&priority={{ priority_filter }}&department={{ department_filter }}&sort={{ sort }}">Previous</a></li>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ q }}&status={{ status_filter }}&priority={{ priority_filter }}&department={{ department_filter }}&sort={{ sort }}">Next</a></li>
+      {% endif %}
+    </ul>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

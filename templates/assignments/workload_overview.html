@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block page_title %}Workload &amp; SLA Escalations{% endblock %}
+{% block page_subtitle %}Balance staff queues, auto-assign cases, and manage escalation rules{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end mb-3">
+  <form method="post" action="{% url 'assignments:sla_check' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-sm btn-warning"><i class="bi bi-clock-history"></i> Run SLA Escalation Check</button>
+  </form>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="icms-card overflow-hidden">
+      <div class="p-3 border-bottom"><h6 class="fw-semibold mb-0">Staff Workload &amp; Availability</h6></div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light small">
+            <tr>
+              <th>Officer</th>
+              <th>Department</th>
+              <th>Active Load</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody class="small">
+            {% for sp in staff_profiles %}
+            <tr>
+              <td class="fw-semibold">{{ sp.user.full_name }}</td>
+              <td>{{ sp.department.name|default:"—" }}</td>
+              <td>{{ sp.active_case_count }} / {{ sp.max_active_cases }}</td>
+              <td>{% if sp.is_available %}<span class="badge text-bg-success">Available</span>{% else %}<span class="badge text-bg-secondary">Busy</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="icms-card overflow-hidden">
+      <div class="p-3 border-bottom"><h6 class="fw-semibold mb-0">Unassigned Queue</h6></div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light small">
+            <tr>
+              <th>Ref</th>
+              <th>Title</th>
+              <th>Dept</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody class="small">
+            {% for c in unassigned_complaints %}
+            <tr>
+              <td><a href="{% url 'complaints:detail' c.reference_no %}" class="fw-semibold text-decoration-none">{{ c.reference_no }}</a></td>
+              <td>{{ c.title|truncatechars:34 }}</td>
+              <td>{{ c.department.code|default:"—" }}</td>
+              <td class="text-end">
+                <form method="post" action="{% url 'assignments:auto_assign' c.reference_no %}" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{% url 'assignments:workload' %}">
+                  <button type="submit" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size:0.75rem;">Auto-Assign</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center py-3 text-muted">All open complaints are assigned!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="icms-card overflow-hidden">
+      <div class="p-3 border-bottom"><h6 class="fw-semibold mb-0">Configured Escalation Rules</h6></div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light small">
+            <tr>
+              <th>Rule</th>
+              <th>Department</th>
+              <th>Priority</th>
+              <th>Threshold</th>
+              <th>Escalate To</th>
+            </tr>
+          </thead>
+          <tbody class="small">
+            {% for r in escalation_rules %}
+            <tr>
+              <td class="fw-semibold">{{ r.name }}</td>
+              <td>{{ r.department.name|default:"All" }}</td>
+              <td>{{ r.priority|default:"All" }}</td>
+              <td>+{{ r.hours_overdue_threshold }}h overdue</td>
+              <td>{{ r.get_escalate_to_role_display }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-3 text-muted">No escalation rules defined.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="icms-card p-3">
+      <h6 class="fw-semibold mb-3">Add Escalation Rule</h6>
+      <form method="post" action="{% url 'assignments:create_rule' %}">
+        {% csrf_token %}
+        {% for field in rule_form %}
+          <div class="mb-2">
+            {% if field.field.widget.input_type == 'checkbox' %}
+              <div class="form-check">{{ field }} <label class="form-check-label small fw-semibold">{{ field.label }}</label></div>
+            {% else %}
+              <label class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+            {% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-sm btn-primary w-100 mt-1">Create Rule</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

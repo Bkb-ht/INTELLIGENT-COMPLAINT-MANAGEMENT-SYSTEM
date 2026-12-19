@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block page_title %}{% if user.is_super_admin_role %}Super Admin Control Center{% else %}Administrator Dashboard{% endif %}{% endblock %}
+{% block page_subtitle %}Cross-department workload, AI triage accuracy, SLA compliance, and operations{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-2">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Total Cases</div>
+      <div class="icms-kpi-value">{{ total_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Open Queue</div>
+      <div class="icms-kpi-value text-primary">{{ open_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Unassigned</div>
+      <div class="icms-kpi-value text-warning">{{ unassigned_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Overdue SLA</div>
+      <div class="icms-kpi-value text-danger">{{ overdue_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">AI Flagged</div>
+      <div class="icms-kpi-value text-info">{{ needs_review_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-2">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Avg CSAT</div>
+      <div class="icms-kpi-value text-success">{% if avg_rating %}{{ avg_rating }}/5{% else %}—{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="icms-card overflow-hidden">
+      <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-semibold mb-0">Recent Complaints</h6>
+        <div class="d-flex gap-2">
+          <a href="{% url 'assignments:workload' %}" class="btn btn-sm btn-outline-primary">Workload &amp; SLA</a>
+          <a href="{% url 'analytics:dashboard' %}" class="btn btn-sm btn-outline-secondary">Full Analytics</a>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light small">
+            <tr>
+              <th>Reference</th>
+              <th>Title</th>
+              <th>Dept</th>
+              <th>Priority</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in recent_complaints %}
+            <tr>
+              <td><a href="{% url 'complaints:detail' c.reference_no %}" class="fw-semibold text-decoration-none">{{ c.reference_no }}</a></td>
+              <td>{{ c.title|truncatechars:40 }}</td>
+              <td class="small">{{ c.department.code|default:"—" }}</td>
+              <td>{% include "complaints/_priority_badge.html" with priority=c.confirmed_priority %}</td>
+              <td>{% include "complaints/_status_badge.html" with status=c.status %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted">No complaints recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="icms-card overflow-hidden mb-4">
+      <div class="p-3 border-bottom">
+        <h6 class="fw-semibold mb-0">Department Performance</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light small">
+            <tr>
+              <th>Department</th>
+              <th class="text-end">Open</th>
+              <th class="text-end">Overdue</th>
+              <th class="text-end">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in dept_stats %}
+            <tr>
+              <td class="small fw-medium">{{ d.name }}</td>
+              <td class="text-end small">{{ d.open_cases }}</td>
+              <td class="text-end small {% if d.overdue_cases %}text-danger fw-bold{% endif %}">{{ d.overdue_cases }}</td>
+              <td class="text-end small text-muted">{{ d.total }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if recent_audit %}
+    <div class="icms-card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-semibold mb-0">Recent Audit Events</h6>
+        <a href="{% url 'complaints:audit_logs' %}" class="small text-decoration-none">View all</a>
+      </div>
+      {% for log in recent_audit %}
+        <div class="small py-1 border-bottom d-flex justify-content-between">
+          <span><strong>{{ log.action }}</strong> ({{ log.target_id }})</span>
+          <span class="text-muted">{{ log.created_at|date:"M d, H:i" }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

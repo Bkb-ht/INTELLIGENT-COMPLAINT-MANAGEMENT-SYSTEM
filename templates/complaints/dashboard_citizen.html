@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block page_title %}Citizen Dashboard{% endblock %}
+{% block page_subtitle %}Submit new complaints and track resolution progress{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Total Submitted</div>
+      <div class="icms-kpi-value">{{ total_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Active Cases</div>
+      <div class="icms-kpi-value text-primary">{{ open_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Awaiting My Reply</div>
+      <div class="icms-kpi-value text-warning">{{ waiting_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="icms-kpi-card">
+      <div class="icms-kpi-title">Resolved / Closed</div>
+      <div class="icms-kpi-value text-success">{{ resolved_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="icms-card p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <h6 class="fw-semibold mb-1">Need to report an issue or service concern?</h6>
+    <p class="text-muted small mb-0">Our AI assistant helps route your complaint to the right department immediately.</p>
+  </div>
+  <a href="{% url 'complaints:create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Submit New Complaint</a>
+</div>
+
+<div class="icms-card overflow-hidden">
+  <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+    <h6 class="fw-semibold mb-0">My Recent Complaints</h6>
+    <a href="{% url 'complaints:list' %}" class="small text-decoration-none">View all</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light small">
+        <tr>
+          <th>Reference</th>
+          <th>Title</th>
+          <th>Department</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Submitted</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in recent_complaints %}
+        <tr>
+          <td><a href="{% url 'complaints:detail' c.reference_no %}" class="fw-semibold text-decoration-none">{{ c.reference_no }}</a></td>
+          <td>{{ c.title|truncatechars:55 }}</td>
+          <td class="small text-muted">{{ c.department.name|default:"Pending Routing" }}</td>
+          <td>{% include "complaints/_priority_badge.html" with priority=c.confirmed_priority %}</td>
+          <td>{% include "complaints/_status_badge.html" with status=c.status %}</td>
+          <td class="small text-muted">{{ c.created_at|date:"M d, Y" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center py-4 text-muted">You haven't submitted any complaints yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

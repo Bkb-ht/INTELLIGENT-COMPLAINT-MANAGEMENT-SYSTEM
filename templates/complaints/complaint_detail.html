@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+{% block page_title %}{{ complaint.reference_no }} — {{ complaint.title|truncatechars:48 }}{% endblock %}
+{% block page_subtitle %}Submitted {{ complaint.created_at|date:"M d, Y H:i" }} by {{ complaint.user.full_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    {% include "complaints/_status_badge.html" with status=complaint.status %}
+    {% include "complaints/_priority_badge.html" with priority=complaint.confirmed_priority %}
+    {% if complaint.department %}
+      <span class="badge text-bg-light border"><i class="bi bi-building"></i> {{ complaint.department.name }}</span>
+    {% endif %}
+    {% if complaint.confirmed_category %}
+      <span class="badge text-bg-light border"><i class="bi bi-tag"></i> {{ complaint.confirmed_category.name }}</span>
+    {% endif %}
+    {% if complaint.is_overdue %}
+      <span class="badge text-bg-danger"><i class="bi bi-exclamation-triangle"></i> Overdue SLA</span>
+    {% endif %}
+    {% if complaint.escalated %}
+      <span class="badge text-bg-dark">Escalated</span>
+    {% endif %}
+  </div>
+  <div class="d-flex align-items-center gap-3 small text-muted">
+    <span>Target SLA Due: <strong>{{ complaint.due_at|date:"M d, Y H:i"|default:"—" }}</strong></span>
+    <a href="{% url 'complaints:receipt_pdf' complaint.reference_no %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-file-earmark-pdf"></i> Case PDF
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="{% if can_modify %}col-lg-7{% else %}col-lg-8{% endif %}">
+    <!-- Complaint Details -->
+    <div class="icms-card p-4 mb-4">
+      <h5 class="fw-semibold mb-2">{{ complaint.title }}</h5>
+      <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
+        <span><i class="bi bi-person"></i> {{ complaint.user.full_name }} ({{ complaint.user.email }})</span>
+        {% if complaint.location_or_reference %}
+          <span><i class="bi bi-geo-alt"></i> {{ complaint.location_or_reference }}</span>
+        {% endif %}
+        {% if complaint.category_hint %}
+          <span><i class="bi bi-lightbulb"></i> Hint: {{ complaint.category_hint.name }}</span>
+        {% endif %}
+      </div>
+      <p class="mb-3" style="white-space: pre-line;">{{ complaint.description }}</p>
+
+      {% if complaint.resolution_notes %}
+        <div class="alert alert-success py-2 px-3 mb-3 small">
+          <div class="fw-semibold"><i class="bi bi-check2-circle"></i> Resolution Notes</div>
+          <div>{{ complaint.resolution_notes }}</div>
+        </div>
+      {% endif %}
+
+      {% if attachments %}
+        <div class="border-top pt-3">
+          <div class="small fw-semibold mb-2">Evidence Attachments</div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for att in attachments %}
+              <a href="{% url 'complaints:download_attachment' complaint.reference_no att.pk %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-paperclip"></i> {{ att.original_filename }}
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if complaint.status in 'RESOLVED,CLOSED' %}
+        {% if complaint.user_id == user.id or user.is_admin_role %}
+        <div class="border-top pt-3 mt-3">
+          <form method="post" action="{% url 'complaints:reopen' complaint.reference_no %}" class="d-flex gap-2">
+            {% csrf_token %}
+            <input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason to reopen case (if issue persists)...">
+            <button type="submit" class="btn btn-sm btn-outline-warning text-nowrap">Reopen Case</button>
+          </form>
+        </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- Citizen Feedback -->
+    {% if feedback_obj or feedback_form %}
+    <div class="icms-card p-4 mb-4">
+      <h6 class="fw-semibold mb-3"><i class="bi bi-star-fill text-warning"></i> Citizen Satisfaction Feedback</h6>
+      {% if feedback_obj %}
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge text-bg-success">{{ feedback_obj.rating }} / 5</span>
+          <small class="text-muted">Submitted {{ feedback_obj.created_at|date:"M d, Y" }}</small>
+        </div>
+        {% if feedback_obj.comment %}<p class="small mb-0">{{ feedback_obj.comment }}</p>{% endif %}
+      {% elif feedback_form %}
+        <form method="post" action="{% url 'complaints:feedback' complaint.reference_no %}">
+          {% csrf_token %}
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Rating</label>
+            {{ feedback_form.rating }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Comment</label>
+            {{ feedback_form.comment }}
+          </div>
+          <button type="submit" class="btn btn-sm btn-primary">Submit Feedback</button>
+        </form>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Comments & Notes -->
+    <div class="icms-card p-4 mb-4">
+      <h6 class="fw-semibold mb-3">Updates &amp; Discussion</h6>
+      {% for c in comments %}
+        <div class="p-3 rounded mb-2 {% if c.is_internal %}bg-warning-subtle border border-warning-subtle{% else %}bg-light border{% endif %}">
+          <div class="d-flex justify-content-between align-items-center mb-1 small">
+            <div>
+              <strong>{{ c.author.full_name }}</strong>
+              <span class="text-muted">({{ c.author.get_role_display }})</span>
+              {% if c.is_internal %}
+                <span class="badge text-bg-warning text-dark ms-1">Internal Staff Note</span>
+              {% elif c.is_info_request %}
+                <span class="badge text-bg-info text-dark ms-1">Info Requested</span>
+              {% endif %}
+            </div>
+            <span class="text-muted">{{ c.created_at|date:"M d, Y H:i" }}</span>
+          </div>
+          <div class="small" style="white-space: pre-line;">{{ c.message }}</div>
+        </div>
+      {% empty %}
+        <p class="text-muted small">No updates or comments yet.</p>
+      {% endfor %}
+
+      <form method="post" action="{% url 'complaints:add_comment' complaint.reference_no %}" enctype="multipart/form-data" class="mt-3 pt-3 border-top">
+        {% csrf_token %}
+        <div class="mb-2">
+          {{ comment_form.message }}
+        </div>
+        <div class="mb-2">
+          <input type="file" name="attachments" multiple class="form-control form-control-sm">
+          <div class="form-text">Optional evidence files (PDF, PNG, JPG, TXT, DOCX, max 5 MB).</div>
+        </div>
+        {% if can_modify %}
+          <div class="d-flex flex-wrap gap-3 mb-2 small">
+            <div class="form-check">
+              {{ comment_form.is_internal }}
+              <label class="form-check-label">Internal note (hidden from citizen)</label>
+            </div>
+            <div class="form-check">
+              {{ comment_form.is_info_request }}
+              <label class="form-check-label">Request info from citizen (sets status to Waiting for User)</label>
+            </div>
+          </div>
+        {% endif %}
+        <button type="submit" class="btn btn-sm btn-primary">Post Comment</button>
+      </form>
+    </div>
+
+    <!-- Status Timeline -->
+    <div class="icms-card p-4">
+      <h6 class="fw-semibold mb-3">Status History</h6>
+      <div class="icms-timeline">
+        {% for item in status_history %}
+        <div class="icms-timeline-item small">
+          <div class="fw-semibold">
+            {% if item.old_status %}{{ item.old_status }} &rarr; {% endif %}{{ item.new_status }}
+          </div>
+          <div class="text-muted">
+            {{ item.changed_at|date:"M d, Y H:i" }} by {{ item.changed_by.full_name|default:"System" }}
+          </div>
+          {% if item.note %}<div>{{ item.note }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% if can_modify %}
+  <div class="col-lg-5">
+    <!-- AI Triage Panel -->
+    <div class="icms-card p-4 mb-4 border-primary-subtle">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0"><i class="bi bi-cpu text-primary"></i> AI Triage Recommendations</h6>
+        <form method="post" action="{% url 'complaints:rerun_ai' complaint.reference_no %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-secondary" title="Re-run AI analysis">
+            <i class="bi bi-arrow-clockwise"></i> Re-run
+          </button>
+        </form>
+      </div>
+
+      {% if ai_prediction %}
+        {% if ai_prediction.needs_human_review %}
+          <div class="alert alert-warning py-2 px-3 small mb-3">
+            <strong><i class="bi bi-exclamation-circle"></i> Human Review Flagged:</strong>
+            {{ ai_prediction.review_reason }}
+          </div>
+        {% endif %}
+
+        <div class="mb-3 small">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Suggested Category</span>
+            <strong>{{ ai_prediction.predicted_category_name }} ({{ ai_prediction.category_confidence_pct }}%)</strong>
+          </div>
+          <div class="progress" style="height:6px;">
+            <div class="progress-bar {% if ai_prediction.category_confidence >= 0.55 %}bg-success{% else %}bg-warning{% endif %}" style="width: {{ ai_prediction.category_confidence_pct }}%"></div>
+          </div>
+        </div>
+
+        <div class="row g-2 small mb-3">
+          <div class="col-6">
+            <div class="p-2 bg-light rounded">
+              <div class="text-muted">Suggested Priority</div>
+              <div class="fw-semibold">{{ ai_prediction.predicted_priority }} ({{ ai_prediction.priority_confidence_pct }}%)</div>
+              {% if ai_prediction.priority_rule_triggered %}
+                <div class="text-danger" style="font-size:0.72rem;">Rule: {{ ai_prediction.priority_rule_triggered }}</div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 bg-light rounded">
+              <div class="text-muted">Recommended Dept</div>
+              <div class="fw-semibold">{{ ai_prediction.recommended_department.name|default:"—" }}</div>
+              <div class="text-muted" style="font-size:0.72rem;">Tone: {{ ai_prediction.sentiment }} ({{ ai_prediction.sentiment_score }})</div>
+            </div>
+          </div>
+        </div>
+
+        {% if ai_prediction.summary %}
+        <div class="small mb-3">
+          <div class="text-muted fw-semibold mb-1">Staff Summary</div>
+          <div class="p-2 bg-light rounded">{{ ai_prediction.summary }}</div>
+        </div>
+        {% endif %}
+
+        {% if ai_prediction.similar_complaints %}
+        <div class="small mb-3">
+          <div class="text-muted fw-semibold mb-1"><i class="bi bi-files"></i> Potentially Similar Complaints</div>
+          {% for sim in ai_prediction.similar_complaints %}
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+              <a href="{% url 'complaints:detail' sim.reference_no %}" class="text-decoration-none fw-medium">{{ sim.reference_no }}: {{ sim.title|truncatechars:26 }}</a>
+              <span class="badge text-bg-info text-dark">{{ sim.similarity_pct }}% match</span>
+            </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if not ai_prediction.accepted_by_staff %}
+          <form method="post" action="{% url 'complaints:accept_ai' complaint.reference_no %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-success w-100">
+              <i class="bi bi-check2-all"></i> Accept AI Category, Priority &amp; Department
+            </button>
+          </form>
+        {% else %}
+          <div class="text-success small fw-semibold"><i class="bi bi-check-circle-fill"></i> AI recommendations accepted</div>
+        {% endif %}
+      {% else %}
+        <p class="small text-muted mb-0">No AI prediction recorded yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- Staff Triage & Status Form -->
+    <div class="icms-card p-4 mb-4">
+      <h6 class="fw-semibold mb-3">Operational Classification &amp; Status</h6>
+      <form method="post" action="{% url 'complaints:triage_update' complaint.reference_no %}">
+        {% csrf_token %}
+        {% for field in triage_form %}
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Status Change Note</label>
+          <input type="text" name="status_note" class="form-control form-control-sm" placeholder="Optional timeline note...">
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm w-100">Save Operational Update</button>
+      </form>
+    </div>
+
+    <!-- Assignment Console -->
+    <div class="icms-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0">Staff Assignment</h6>
+        {% if user.is_admin_role %}
+        <form method="post" action="{% url 'assignments:auto_assign' complaint.reference_no %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-primary">Auto-Assign</button>
+        </form>
+        {% endif %}
+      </div>
+
+      {% if complaint.current_assignment %}
+        <div class="alert alert-info py-2 px-3 small mb-3">
+          Currently assigned to <strong>{{ complaint.current_assignment.staff.full_name }}</strong>
+          ({{ complaint.current_assignment.assigned_at|date:"M d, H:i" }})
+        </div>
+      {% else %}
+        <div class="text-muted small mb-3">Not yet assigned to a staff member.</div>
+      {% endif %}
+
+      <form method="post" action="{% url 'complaints:assign_staff' complaint.reference_no %}">
+        {% csrf_token %}
+        {% for field in assign_form %}
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-outline-dark btn-sm w-100 mt-1">Assign Case</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-lg-4">
+    <div class="icms-card p-4">
+      <h6 class="fw-semibold mb-3">Case Summary</h6>
+      <dl class="row small mb-0">
+        <dt class="col-5 text-muted">Reference</dt>
+        <dd class="col-7 fw-semibold">{{ complaint.reference_no }}</dd>
+        <dt class="col-5 text-muted">Department</dt>
+        <dd class="col-7">{{ complaint.department.name|default:"Routing in progress" }}</dd>
+        <dt class="col-5 text-muted">Category</dt>
+        <dd class="col-7">{{ complaint.confirmed_category.name|default:"Under Review" }}</dd>
+        <dt class="col-5 text-muted">Assigned Officer</dt>
+        <dd class="col-7">{{ complaint.current_assignment.staff.full_name|default:"Pending Assignment" }}</dd>
+        <dt class="col-5 text-muted">Target SLA</dt>
+        <dd class="col-7">{{ complaint.due_at|date:"M d, Y H:i" }}</dd>
+      </dl>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{
+  "model_type": "TF-IDF + LogisticRegression",
+  "total_samples": 120,
+  "train_samples": 90,
+  "test_samples": 30,
+  "macro_f1": 0.7608,
+  "accuracy": 0.7667,
+  "classes": [
+    "Billing & Payments",
+    "Health & Safety",
+    "IT & Portal Support",
+    "Roads & Infrastructure",
+    "Staff Conduct & Service",
+    "Water & Sanitation"
+  ],
+  "per_class": {
+    "Billing & Payments": {
+      "precision": 0.6667,
+      "recall": 0.4,
+      "f1": 0.5,
+      "support": 5
+    },
+    "Health & Safety": {
+      "precision": 0.8,
+      "recall": 0.8,
+      "f1": 0.8,
+      "support": 5
+    },
+    "IT & Portal Support": {
+      "precision": 1.0,
+      "recall": 0.8,
+      "f1": 0.8889,
+      "support": 5
+    },
+    "Roads & Infrastructure": {
+      "precision": 0.8333,
+      "recall": 1.0,
+      "f1": 0.9091,
+      "support": 5
+    },
+    "Staff Conduct & Service": {
+      "precision": 0.5714,
+      "recall": 0.8,
+      "f1": 0.6667,
+      "support": 5
+    },
+    "Water & Sanitation": {
+      "precision": 0.8,
+      "recall": 0.8,
+      "f1": 0.8,
+      "support": 5
+    }
+  },
+  "confusion_matrix": [
+    [
+      2,
+      0,
+      0,
+      0,
+      2,
+      1
+    ],
+    [
+      0,
+      4,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      4,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      5,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      4,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      4
+    ]
+  ]
+}

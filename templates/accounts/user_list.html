@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block page_title %}Users &amp; Roles{% endblock %}
+{% block page_subtitle %}Manage system users, roles, and department memberships{% endblock %}
+{% block content %}
+<div class="icms-card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Search</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Name, email, or unit...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Role</label>
+      <select name="role" class="form-select form-select-sm">
+        <option value="">All Roles</option>
+        {% for val, label in role_choices %}
+          <option value="{{ val }}" {% if role_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4 d-flex gap-2 justify-content-md-end">
+      <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+      <a href="{% url 'accounts:user_create' %}" class="btn btn-sm btn-primary"><i class="bi bi-person-plus"></i> Add User</a>
+    </div>
+  </form>
+</div>
+
+<div class="icms-card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light small">
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Department</th>
+          <th>Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td class="fw-semibold">{{ u.full_name }}</td>
+          <td class="text-muted small">{{ u.email }}</td>
+          <td><span class="badge text-bg-light border">{{ u.get_role_display }}</span></td>
+          <td>{{ u.staff_profile.department.name|default:"—" }}</td>
+          <td>
+            {% if u.is_active %}
+              <span class="badge text-bg-success">Active</span>
+            {% else %}
+              <span class="badge text-bg-secondary">Inactive</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

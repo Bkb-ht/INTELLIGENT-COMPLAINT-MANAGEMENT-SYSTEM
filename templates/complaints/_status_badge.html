@@ -1,0 +1,17 @@
+{% if status == 'SUBMITTED' %}
+  <span class="badge icms-badge text-bg-secondary">Submitted</span>
+{% elif status == 'UNDER_REVIEW' %}
+  <span class="badge icms-badge text-bg-info text-dark">Under Review</span>
+{% elif status == 'ASSIGNED' %}
+  <span class="badge icms-badge text-bg-primary">Assigned</span>
+{% elif status == 'IN_PROGRESS' %}
+  <span class="badge icms-badge text-bg-warning text-dark">In Progress</span>
+{% elif status == 'WAITING_FOR_USER' %}
+  <span class="badge icms-badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Waiting for User</span>
+{% elif status == 'RESOLVED' %}
+  <span class="badge icms-badge text-bg-success">Resolved</span>
+{% elif status == 'CLOSED' %}
+  <span class="badge icms-badge text-bg-dark">Closed</span>
+{% else %}
+  <span class="badge icms-badge text-bg-light border">{{ status }}</span>
+{% endif %}

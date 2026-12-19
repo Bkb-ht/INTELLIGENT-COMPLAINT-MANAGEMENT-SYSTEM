@@ -1,0 +1,9 @@
+{% if priority == 'CRITICAL' %}
+  <span class="badge icms-badge text-bg-danger">Critical</span>
+{% elif priority == 'HIGH' %}
+  <span class="badge icms-badge bg-danger-subtle text-danger border border-danger-subtle">High</span>
+{% elif priority == 'MEDIUM' %}
+  <span class="badge icms-badge bg-primary-subtle text-primary border border-primary-subtle">Medium</span>
+{% else %}
+  <span class="badge icms-badge text-bg-light text-secondary border">Low</span>
+{% endif %}

@@ -1,0 +1,22 @@
+# Python & Virtualenv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Django & Local DB
+db.sqlite3
+media/
+staticfiles/
+.env
+
+# Trained local model artifacts (reproducible via python manage.py train_ai_models)
+ai_engine/artifacts/*.joblib
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

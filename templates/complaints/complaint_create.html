@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block page_title %}Submit Complaint{% endblock %}
+{% block page_subtitle %}Provide details and optional supporting evidence — AI will assist with routing{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="icms-card p-4">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small">{{ form.non_field_errors|join:"; " }}</div>
+        {% endif %}
+
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|join:", " }}</div>{% endif %}
+          </div>
+        {% endfor %}
+
+        <div class="mb-4">
+          <label class="form-label small fw-semibold">Supporting Attachments (Optional)</label>
+          <input type="file" name="attachments" multiple class="form-control">
+          <div class="form-text">Allowed: PDF, PNG, JPG, TXT, DOCX (max 5 MB per file).</div>
+        </div>
+
+        <div id="aiPreviewBox" class="alert alert-info py-2 px-3 small d-none mb-3">
+          <div class="fw-semibold"><i class="bi bi-cpu"></i> Live AI Assistant</div>
+          <div id="aiPreviewText" class="mt-1"></div>
+          <div id="aiDupText" class="mt-1 text-warning-emphasis fw-medium"></div>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-send"></i> Submit Complaint</button>
+          <a href="{% url 'complaints:dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const titleEl = document.getElementById('id_title');
+  const descEl = document.getElementById('id_description');
+  const box = document.getElementById('aiPreviewBox');
+  const previewText = document.getElementById('aiPreviewText');
+  const dupText = document.getElementById('aiDupText');
+  if (!titleEl || !descEl || !box) return;
+
+  let timer = null;
+  function getCsrf() {
+    const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    return input ? input.value : '';
+  }
+
+  async function runPreview() {
+    const title = titleEl.value.trim();
+    const description = descEl.value.trim();
+    if ((title + description).length < 15) {
+      box.classList.add('d-none');
+      return;
+    }
+    try {
+      const resp = await fetch('{% url "ai_engine:preview" %}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCsrf()
+        },
+        body: JSON.stringify({ title, description })
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (!data.ready) {
+        box.classList.add('d-none');
+        return;
+      }
+      previewText.textContent =
+        `Likely category: ${data.predicted_category} (${data.category_confidence_pct}% confidence) · Suggested urgency: ${data.predicted_priority}`;
+      dupText.textContent = '';
+      if (data.own_similar_complaints && data.own_similar_complaints.length > 0) {
+        const refs = data.own_similar_complaints.map(c => `${c.reference_no} (${c.similarity_pct}% match)`).join(', ');
+        dupText.textContent = `Heads up: You already have similar complaint(s): ${refs}.`;
+      } else if (data.community_match_count > 0) {
+        dupText.textContent = `Note: ${data.community_match_count} similar recent report(s) already exist in the system.`;
+      }
+      box.classList.remove('d-none');
+    } catch (e) {}
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(runPreview, 450);
+  }
+
+  titleEl.addEventListener('input', schedule);
+  descEl.addEventListener('input', schedule);
+})();
+</script>
+{% endblock %}
