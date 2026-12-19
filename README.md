@@ -97,3 +97,9 @@ system data, and trains the AI models for the function bundle. The free demo
 does not provide durable local file uploads or a continuously running Celery
 worker/beat; SLA checks are not scheduled, and the console email backend does
 not send real email. Do not use it for real complaint data.
+
+For Vercel, use the Supabase connection parameters as separate environment
+variables instead of `DATABASE_URL`: `POSTGRES_DB=postgres`,
+`POSTGRES_USER` (copy the full user value shown by Supabase),
+`POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT=6543`, and
+`POSTGRES_SSLMODE=require`. These settings take precedence over `DATABASE_URL`.

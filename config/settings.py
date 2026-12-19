@@ -87,9 +87,25 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 POSTGRES_DB = os.environ.get("POSTGRES_DB", "").strip()
-if DATABASE_URL:
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+if POSTGRES_DB:
+    postgres_options = {}
+    postgres_sslmode = os.environ.get("POSTGRES_SSLMODE", "").strip()
+    if postgres_sslmode:
+        postgres_options["sslmode"] = postgres_sslmode
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": POSTGRES_DB,
+            "USER": os.environ.get("POSTGRES_USER", "icms_user"),
+            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "icms_password"),
+            "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
+            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+            "OPTIONS": postgres_options,
+        }
+    }
+elif DATABASE_URL:
     DATABASES = {
         "default": dj_database_url.parse(
             DATABASE_URL,
@@ -99,17 +115,6 @@ if DATABASE_URL:
     }
     DATABASES["default"]["OPTIONS"]["prepare_threshold"] = None
     DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
-elif POSTGRES_DB:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": POSTGRES_DB,
-            "USER": os.environ.get("POSTGRES_USER", "icms_user"),
-            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "icms_password"),
-            "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
-            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-        }
-    }
 else:
     DATABASES = {
         "default": {
