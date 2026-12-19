@@ -50,3 +50,26 @@ Open `http://127.0.0.1:8000` and sign in with one of the demo accounts:
 cp .env.example .env
 docker compose up --build
 ```
+
+## Free Demo Deployment (Render)
+
+This Docker image can also run as a Render Web Service. Create a new Web Service
+from this GitHub repository, choose **Docker** as the runtime and the **Free**
+instance type. The image runs migrations and initializes the app at startup.
+
+Set these environment variables in Render (replace the hostname after Render
+assigns the service URL):
+
+| Variable | Value |
+| --- | --- |
+| `DJANGO_SECRET_KEY` | A newly generated, strong secret |
+| `DJANGO_DEBUG` | `False` |
+| `DJANGO_ALLOWED_HOSTS` | `<service>.onrender.com,localhost,127.0.0.1` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://<service>.onrender.com` |
+| `ICMS_BOOTSTRAP_ADMIN_EMAIL` | Email for the initial administrator |
+| `ICMS_BOOTSTRAP_ADMIN_PASSWORD` | A unique password for the initial administrator |
+
+Render provides the `PORT` variable used by the container. No custom start
+command is required. Free services can sleep when idle and have an ephemeral
+filesystem, so this configuration is for demos only: the SQLite database and
+uploaded files can be lost when the service restarts or redeploys.
