@@ -1,88 +1,183 @@
-# Intelligent Complaint Management System (ICMS)
+# Intelligent Complaint Management System
 
-An AI-assisted full-stack complaint management platform built with **Python**, **Django**, **Django REST Framework**, **scikit-learn**, **Bootstrap 5**, and **Chart.js** (with **PostgreSQL** & **Docker Compose** support).
+An AI-assisted web application for submitting, assigning, and resolving
+community complaints. It includes a citizen portal, staff workspaces, admin
+tools, REST APIs, analytics, and an AI-assisted triage workflow.
 
-## Key Features
+> This repository is a demonstration project. Do not use it to store real
+> personal, financial, or sensitive complaint data.
 
-- **Role-Based Access Control (4 Roles)**:
-  - **Citizen / Customer**: Register, submit complaints with attachments, track status timelines, reply to information requests, reopen resolved cases, and submit CSAT ratings.
-  - **Department Staff**: View assigned & department complaints, inspect AI recommendations (category, confidence, priority, sentiment, extractive summary, similar/duplicate complaints), accept or override AI suggestions, post public replies or internal notes.
-  - **Administrator**: Manage users, departments, categories, staff assignments, workload balancing, SLA escalation rules, and analytics exports.
-  - **Super Administrator**: Full system visibility plus immutable security/operational audit logs.
-- **AI & NLP Triage Engine (`ai_engine/`)**:
-  - **Category Classification**: TF-IDF + Logistic Regression baseline with confidence threshold checking (`AI_CONFIDENCE_THRESHOLD`).
-  - **Priority Prediction**: Hybrid TF-IDF + Logistic Regression combined with explicit safety/urgency guardrails (`Low`, `Medium`, `High`, `Critical`).
-  - **Duplicate Detection**: TF-IDF + cosine similarity against existing complaints (`AI_DUPLICATE_THRESHOLD`).
-  - **Sentiment Analysis**: Tone estimation (`Positive`, `Neutral`, `Negative`) decoupled from urgency.
-  - **Extractive Summarization**: Concise staff-facing summary preserving the original submission.
-  - **Human-in-the-Loop Design**: AI predictions live in `AIPrediction` separately from staff-confirmed category/priority so model guesses never silently overwrite operational decisions.
-- **REST API + JWT**: `/api/complaints/`, `/api/departments/`, `/api/categories/`, `/api/notifications/`, and `/api/auth/token/`.
-- **Analytics & Exports**: Interactive Chart.js dashboards plus filtered **CSV**, **Excel (`.xlsx`)**, and **PDF** report exports.
+## Features
 
-## Local Setup
+- **Four user roles:** citizens, department staff, administrators, and super
+  administrators, with role-based access controls.
+- **Complaint workflows:** submissions, status timelines, staff assignment,
+  information requests, replies, reopenings, and satisfaction ratings.
+- **AI-assisted triage:** category and priority suggestions, sentiment,
+  summaries, and duplicate detection. Staff can review and override suggestions.
+- **Operations:** departments, categories, workload balancing, SLA rules,
+  escalation tasks, and audit history.
+- **Reports:** dashboards and CSV, Excel, and PDF exports.
+- **REST API:** complaint, department, category, notification, and JWT
+  authentication endpoints.
+
+## Technology
+
+- Python and Django
+- Django REST Framework and Simple JWT
+- scikit-learn and NumPy
+- PostgreSQL (Docker deployment) or SQLite (local development)
+- Bootstrap, Chart.js, and WhiteNoise
+- Docker Compose, Redis, and Celery for the multi-service setup
+
+## Run locally
+
+You need Python 3.12 or 3.13 and pip. The default local configuration uses
+SQLite, so PostgreSQL and Redis are not required for this setup.
+
+### Windows PowerShell
 
 ```powershell
-python -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-
-python manage.py makemigrations
+python -m pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed_demo_data
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000` and sign in with one of the demo accounts:
-- Citizen: `citizen@icms.local` / `DemoPass123!`
-- Staff: `staff.util@icms.local` / `DemoPass123!`
-- Admin: `admin@icms.local` / `DemoPass123!`
-- Super Admin: `superadmin@icms.local` / `DemoPass123!`
+If you use Python 3.12 instead, replace `py -3.13` with `py -3.12`.
 
-## Running Tests
+If PowerShell blocks virtual-environment activation, run:
 
 ```powershell
-.\.venv\Scripts\pytest.exe -v
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
 ```
 
-## Docker (PostgreSQL + Gunicorn)
+### macOS or Linux
 
 ```bash
-cp .env.example .env
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo_data
+python manage.py runserver
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The demo seeding command
+creates sample users and complaints and trains the local AI models. The demo
+accounts use the password `DemoPass123!`:
+
+| Role | Email |
+| --- | --- |
+| Citizen | `citizen@icms.local` |
+| Staff | `staff.util@icms.local` |
+| Administrator | `admin@icms.local` |
+| Super administrator | `superadmin@icms.local` |
+
+These are predictable demo credentials. Use them only on a local development
+database, and do not run `seed_demo_data` on a public deployment.
+
+## Run tests
+
+With the virtual environment activated:
+
+```bash
+python -m pytest -v
+```
+
+## Run with Docker Compose
+
+Install and start Docker Desktop (Windows/macOS) or Docker Engine (Linux), then
+run:
+
+```bash
 docker compose up --build
 ```
 
-## Deploy on Vercel
+Compose starts PostgreSQL, Redis, the Django web app, a Celery worker, and Celery
+Beat. The web app is available at [http://localhost:8000](http://localhost:8000).
+Database and uploaded media are stored in Docker volumes. To stop the services,
+press `Ctrl+C`; then run `docker compose down` to remove the containers while
+keeping the named volumes.
 
-Vercel detects this Django project from `manage.py` and uses its Python runtime.
-Import this GitHub repository as a Vercel project, keep the project root as the
-Root Directory, and use the detected Django framework preset. Do not select the
-Docker runtime. Vercel collects and serves Django static files automatically.
+To create an administrator, open a second terminal while Compose is running and
+run:
 
-The app needs a persistent PostgreSQL database. In Supabase, use the **Session
-pooler** connection details (port `5432`). In Vercel, open **Settings →
-Environment Variables** and add the following for the **Production** environment:
+```bash
+docker compose exec web python manage.py createsuperuser
+```
 
-| Variable | Value |
+For local environment-variable examples, see [`.env.example`](./.env.example).
+
+## Deploy to Vercel
+
+Vercel detects Django from `manage.py` and runs it with the Python runtime.
+This project includes a Vercel build configuration; you do not need to choose
+Docker or run `collectstatic` yourself.
+
+### 1. Create a persistent PostgreSQL database
+
+This guide uses Supabase. In the Supabase project, open the database connection
+details and choose the **Session pooler**. Use its host and full username as
+shown. Do not add a URL scheme or brackets around the host.
+
+### 2. Import the GitHub repository
+
+In Vercel, create a project from this repository. Keep the Root Directory at the
+repository root and use the detected Django/Python framework. Do not select the
+Docker runtime.
+
+### 3. Add Production environment variables
+
+In the Vercel project, open **Settings → Environment Variables** and add these
+values for the **Production** environment:
+
+| Name | Value |
 | --- | --- |
 | `POSTGRES_DB` | `postgres` |
-| `POSTGRES_USER` | The full Supabase pooler user, such as `postgres.<project-ref>` |
-| `POSTGRES_PASSWORD` | Your Supabase database password |
-| `POSTGRES_HOST` | The Session pooler host, without brackets or a protocol |
+| `POSTGRES_USER` | The full Supabase Session pooler username (often `postgres.<project-ref>`) |
+| `POSTGRES_PASSWORD` | The database password set in Supabase |
+| `POSTGRES_HOST` | The Supabase Session pooler host |
 | `POSTGRES_PORT` | `5432` |
 | `POSTGRES_SSLMODE` | `require` |
-| `DJANGO_SECRET_KEY` | A newly generated, strong secret |
+| `DJANGO_SECRET_KEY` | A new, long random secret |
 | `DJANGO_DEBUG` | `False` |
-| `ICMS_BOOTSTRAP_ADMIN_EMAIL` | Email for the initial administrator |
-| `ICMS_BOOTSTRAP_ADMIN_PASSWORD` | A unique password for the initial administrator |
+| `ICMS_BOOTSTRAP_ADMIN_EMAIL` | Email address for the initial super administrator |
+| `ICMS_BOOTSTRAP_ADMIN_PASSWORD` | A unique, strong password for that account |
 
-Use the separate `POSTGRES_*` variables above; do not also set `DATABASE_URL`.
-Enable Vercel's **System Environment Variables** in project settings so Django
-can allow the deployment and production hostnames automatically. The Vercel
-build script runs migrations and initializes the system only for Production
-deployments. Static files are collected by Vercel.
+You can generate a Django secret locally with:
 
-Vercel Functions do not provide persistent local storage. This project still
-uses local disk for complaint attachments, so uploads are not suitable for
-Vercel until durable object storage is configured. The free Supabase database
-may pause after inactivity; scheduled SLA checks and real email delivery are
-also not configured. This setup is for demos only, not real complaint data.
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Use the separate `POSTGRES_*` settings above rather than `DATABASE_URL`.
+`POSTGRES_DB` takes precedence if both are set. Enable Vercel's **System
+Environment Variables** in project settings; Django uses Vercel's deployment
+hostnames for allowed-host and CSRF checks.
+
+### 4. Deploy
+
+Deploy the Production branch. During a Production build, `vercel_build.py` runs
+Django migrations and initializes the system, including the first administrator
+if both bootstrap credentials are set. Vercel collects and serves static files.
+Preview builds skip database setup and are not ready for use; use the Production
+deployment unless you configure an isolated preview database and migrations.
+
+## Deployment limitations
+
+- Vercel Functions do not have persistent local storage. Complaint attachments
+  currently use local disk, so they are not supported reliably on Vercel. Add
+  external object storage before using attachments.
+- The Vercel setup does not run the separate Celery Beat service, so scheduled
+  SLA escalation is not active.
+- The default email backend writes messages to the console; it does not send
+  email.
+- Supabase free-tier projects may pause after inactivity.
+
+For a complete deployment with persistent media and background workers, use a
+host that supports a persistent filesystem or configure managed object storage
+and a separate task worker.
