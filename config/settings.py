@@ -97,6 +97,8 @@ if DATABASE_URL:
             ssl_require=True,
         )
     }
+    DATABASES["default"]["OPTIONS"]["prepare_threshold"] = None
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 elif POSTGRES_DB:
     DATABASES = {
         "default": {

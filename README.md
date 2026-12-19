@@ -83,7 +83,7 @@ first deployment:
 
 | Variable | Value |
 | --- | --- |
-| `DATABASE_URL` | Supabase PostgreSQL connection URI with SSL enabled |
+| `DATABASE_URL` | Supabase shared transaction-pooler URI (port `6543`) with SSL enabled |
 | `DJANGO_SECRET_KEY` | A newly generated, strong secret |
 | `DJANGO_DEBUG` | `False` |
 | `DJANGO_ALLOWED_HOSTS` | `<project>.vercel.app` |
