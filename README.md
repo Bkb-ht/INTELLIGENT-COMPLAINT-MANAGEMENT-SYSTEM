@@ -53,15 +53,22 @@ docker compose up --build
 
 ## Free Demo Deployment (Render)
 
-This Docker image can also run as a Render Web Service. Create a new Web Service
-from this GitHub repository, choose **Docker** as the runtime and the **Free**
-instance type. The image runs migrations and initializes the app at startup.
+Create a Supabase PostgreSQL project, then create a Render **Web Service** from
+this GitHub repository. Select the `main` branch, **Docker** runtime, and **Free**
+instance type. Choose a Render region close to the Supabase project.
 
-Set these environment variables in Render (replace the hostname after Render
-assigns the service URL):
+Add these environment variables to the Render service. Use the Supabase
+**Session pooler** connection parameters (port `5432`) for this long-running
+Docker service:
 
 | Variable | Value |
 | --- | --- |
+| `POSTGRES_DB` | `postgres` |
+| `POSTGRES_USER` | Full user shown by Supabase, e.g. `postgres.<project-ref>` |
+| `POSTGRES_PASSWORD` | Supabase database password |
+| `POSTGRES_HOST` | Host shown for the Supabase Session pooler |
+| `POSTGRES_PORT` | `5432` |
+| `POSTGRES_SSLMODE` | `require` |
 | `DJANGO_SECRET_KEY` | A newly generated, strong secret |
 | `DJANGO_DEBUG` | `False` |
 | `DJANGO_ALLOWED_HOSTS` | `<service>.onrender.com,localhost,127.0.0.1` |
@@ -69,37 +76,9 @@ assigns the service URL):
 | `ICMS_BOOTSTRAP_ADMIN_EMAIL` | Email for the initial administrator |
 | `ICMS_BOOTSTRAP_ADMIN_PASSWORD` | A unique password for the initial administrator |
 
-Render provides the `PORT` variable used by the container. No custom start
-command is required. Free services can sleep when idle and have an ephemeral
-filesystem, so this configuration is for demos only: the SQLite database and
-uploaded files can be lost when the service restarts or redeploys.
-
-## Free Demo Deployment (Vercel)
-
-Vercel runs Django as a serverless Python function. Create a Supabase PostgreSQL
-project first, then import this GitHub repository into Vercel and select the
-Django/Python framework preset. Add these environment variables before the
-first deployment:
-
-| Variable | Value |
-| --- | --- |
-| `DATABASE_URL` | Supabase shared transaction-pooler URI (port `6543`) with SSL enabled |
-| `DJANGO_SECRET_KEY` | A newly generated, strong secret |
-| `DJANGO_DEBUG` | `False` |
-| `DJANGO_ALLOWED_HOSTS` | `<project>.vercel.app` |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://<project>.vercel.app` |
-| `ICMS_BOOTSTRAP_ADMIN_EMAIL` | Email for the initial administrator |
-| `ICMS_BOOTSTRAP_ADMIN_PASSWORD` | A unique password for the initial administrator |
-
-Set the project hostname to the Vercel URL assigned to the project. The Vercel
-build command collects static files, applies database migrations, initializes
-system data, and trains the AI models for the function bundle. The free demo
-does not provide durable local file uploads or a continuously running Celery
-worker/beat; SLA checks are not scheduled, and the console email backend does
-not send real email. Do not use it for real complaint data.
-
-For Vercel, use the Supabase connection parameters as separate environment
-variables instead of `DATABASE_URL`: `POSTGRES_DB=postgres`,
-`POSTGRES_USER` (copy the full user value shown by Supabase),
-`POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT=6543`, and
-`POSTGRES_SSLMODE=require`. These settings take precedence over `DATABASE_URL`.
+The Dockerfile runs migrations and initializes the app on startup, using
+Render's `PORT`; no custom start command is needed. The free web service sleeps
+when idle, and uploaded files are stored on an ephemeral filesystem. Supabase's
+free database may pause after inactivity. This setup is for demos only:
+scheduled SLA checks and real email delivery are not configured. Do not use it
+for real complaint data.

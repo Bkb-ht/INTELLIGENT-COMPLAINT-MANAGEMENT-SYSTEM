@@ -1,9 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "python manage.py collectstatic --noinput && python manage.py migrate --noinput && python manage.py bootstrap_system",
-  "functions": {
-    "config/wsgi.py": {
-      "includeFiles": "ai_engine/artifacts/**"
-    }
-  }
-}
