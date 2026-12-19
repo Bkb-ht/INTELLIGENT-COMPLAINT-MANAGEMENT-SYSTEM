@@ -11,6 +11,7 @@ db.sqlite3
 media/
 staticfiles/
 .env
+.env.local
 
 # Trained local model artifacts (reproducible via python manage.py train_ai_models)
 ai_engine/artifacts/*.joblib

@@ -51,34 +51,38 @@ cp .env.example .env
 docker compose up --build
 ```
 
-## Free Demo Deployment (Render)
+## Deploy on Vercel
 
-Create a Supabase PostgreSQL project, then create a Render **Web Service** from
-this GitHub repository. Select the `main` branch, **Docker** runtime, and **Free**
-instance type. Choose a Render region close to the Supabase project.
+Vercel detects this Django project from `manage.py` and uses its Python runtime.
+Import this GitHub repository as a Vercel project, keep the project root as the
+Root Directory, and use the detected Django framework preset. Do not select the
+Docker runtime. Vercel collects and serves Django static files automatically.
 
-Add these environment variables to the Render service. Use the Supabase
-**Session pooler** connection parameters (port `5432`) for this long-running
-Docker service:
+The app needs a persistent PostgreSQL database. In Supabase, use the **Session
+pooler** connection details (port `5432`). In Vercel, open **Settings →
+Environment Variables** and add the following for the **Production** environment:
 
 | Variable | Value |
 | --- | --- |
 | `POSTGRES_DB` | `postgres` |
-| `POSTGRES_USER` | Full user shown by Supabase, e.g. `postgres.<project-ref>` |
-| `POSTGRES_PASSWORD` | Supabase database password |
-| `POSTGRES_HOST` | Host shown for the Supabase Session pooler |
+| `POSTGRES_USER` | The full Supabase pooler user, such as `postgres.<project-ref>` |
+| `POSTGRES_PASSWORD` | Your Supabase database password |
+| `POSTGRES_HOST` | The Session pooler host, without brackets or a protocol |
 | `POSTGRES_PORT` | `5432` |
 | `POSTGRES_SSLMODE` | `require` |
 | `DJANGO_SECRET_KEY` | A newly generated, strong secret |
 | `DJANGO_DEBUG` | `False` |
-| `DJANGO_ALLOWED_HOSTS` | `<service>.onrender.com,localhost,127.0.0.1` |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://<service>.onrender.com` |
 | `ICMS_BOOTSTRAP_ADMIN_EMAIL` | Email for the initial administrator |
 | `ICMS_BOOTSTRAP_ADMIN_PASSWORD` | A unique password for the initial administrator |
 
-The Dockerfile runs migrations and initializes the app on startup, using
-Render's `PORT`; no custom start command is needed. The free web service sleeps
-when idle, and uploaded files are stored on an ephemeral filesystem. Supabase's
-free database may pause after inactivity. This setup is for demos only:
-scheduled SLA checks and real email delivery are not configured. Do not use it
-for real complaint data.
+Use the separate `POSTGRES_*` variables above; do not also set `DATABASE_URL`.
+Enable Vercel's **System Environment Variables** in project settings so Django
+can allow the deployment and production hostnames automatically. The Vercel
+build script runs migrations and initializes the system only for Production
+deployments. Static files are collected by Vercel.
+
+Vercel Functions do not provide persistent local storage. This project still
+uses local disk for complaint attachments, so uploads are not suitable for
+Vercel until durable object storage is configured. The free Supabase database
+may pause after inactivity; scheduled SLA checks and real email delivery are
+also not configured. This setup is for demos only, not real complaint data.
